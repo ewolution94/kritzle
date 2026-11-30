@@ -133,10 +133,18 @@
         ></ewo-switch>
       </div>
     </section>
+
+    <!-- Bugs and ideas, to Dashboard; shows nothing until /_f.js has defined it. -->
+    <section class="feedback">
+      <ewo-feedback></ewo-feedback>
+    </section>
   {/if}
 </ewo-sheet>
 
 <style>
+  .feedback:has(ewo-feedback:not(:defined)) {
+    display: none;
+  }
   section {
     display: flex;
     flex-direction: column;
