@@ -347,7 +347,10 @@
         <ewo-switch checked={settings.nearMiss} disabled={!isHost} aria-label={t('nearMiss')} onchange={(e) => change({ nearMiss: e.detail.checked })}></ewo-switch>
       </div>
     {/if}
-    <button class="btn quiet more" type="button" aria-expanded={more} onclick={() => (more = !more)}>{more ? t('less') : t('more')}</button>
+    <button class="btn small more" type="button" aria-expanded={more} onclick={() => (more = !more)}>
+      {more ? t('less') : t('more')}
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+    </button>
   </section>
 
   <div class="go">
@@ -651,8 +654,31 @@
     gap: 10px;
     font-size: 14px;
   }
+  /* A disclosure, not a caption: an outline and a chevron that turns when open (the user, 2026-12-07). */
   .more {
     align-self: flex-start;
+    border-width: 1.5px;
+    border-color: rgb(43 45 51 / 0.35);
+    padding-inline: 14px 10px;
+  }
+  .more svg {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform var(--ewo-dur-2, 200ms) var(--ewo-ease);
+  }
+  .more[aria-expanded='true'] svg {
+    transform: rotate(180deg);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .more svg {
+      transition: none;
+    }
   }
   .go {
     display: flex;

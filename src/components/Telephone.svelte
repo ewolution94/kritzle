@@ -212,7 +212,7 @@
           <button class="btn primary" type="submit">{t('send')}</button>
         </form>
         {#if turn.stepKind === 'write' && turn.suggestion}
-          <button class="btn quiet" type="button" onclick={() => (text = turn.suggestion ?? '')}>{t('suggest', { word: turn.suggestion })}</button>
+          <button class="chip suggest" type="button" onclick={() => (text = turn.suggestion ?? '')}>{t('suggest', { word: turn.suggestion })}</button>
         {/if}
       {:else if turn.myText}
         <p class="sent box">„{turn.myText}“</p>
@@ -322,6 +322,16 @@
   .tell .input {
     flex: 1;
     min-width: 0;
+  }
+  /* A chip with a verb, not a hint line: it fills the word in (the user, 2026-12-07). */
+  .suggest {
+    align-self: flex-start;
+    min-height: 40px;
+  }
+  @media (hover: hover) {
+    .suggest:hover {
+      background: #f4ffd6;
+    }
   }
   .sent {
     margin: 0;
