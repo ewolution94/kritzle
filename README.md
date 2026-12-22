@@ -110,7 +110,7 @@ afternoon meeting, mostly played on a video call. Live at
 - **Words:** about 550 per language, written for the game, by theme and difficulty
   (`server/words/de.mjs`, `en.mjs`); work-safe.
 - **Visit counts:** `/_e.js` and `/_e` are forwarded to Census over the shared Docker network
-  (`server/census.mjs`), adding only `X-Site: kritzle`. Without `KRITZLE_CENSUS` (local runs) the
+  (`vendor/ewo/server/census.mjs`), adding only `X-Site: kritzle`. Without `KRITZLE_CENSUS` (local runs) the
   forwarder answers with an empty beacon and counts nothing.
 
 ## Run it
@@ -148,7 +148,9 @@ This mirrors Schätzle and Vollmond:
 ## Project layout
 
 ```
-server/server.mjs         static files + security headers, wires the rest; no dependencies
+server/server.mjs         the game on Folio's shared server; no dependencies
+vendor/ewo/server/        that server: static files, security headers, health check, the Census and
+                          feedback forwarders, Dashboard's defaults, the shutdown. Change it in Folio
 server/game.mjs           rooms, players, turns, hints, chat, bots (no I/O; tested with a fake clock)
 server/api.mjs            the game over HTTP: JSON moves, the SSE stream
 server/guess.mjs          comparing guesses, near misses, the blanks and the hints
@@ -156,7 +158,6 @@ server/scoring.mjs        points for guessers and the drawer
 server/ink.mjs            the drawing as operations: checks and limits
 server/words/             the word lists and the drawer's choices
 server/avatar.mjs         an avatar's five numbers
-server/census.mjs         forwards /_e.js and /_e to Census (visit counts)
 src/lib/room.svelte.ts    the live room: the stream, reconnects, moves, the drawer's ink batches
 src/lib/ink.ts            painting the drawing, the drawer's fill, playback on the drawer's timing
 src/lib/avatar.ts         an avatar's five numbers (Folio's doodle emblem draws the face)
