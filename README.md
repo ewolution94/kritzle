@@ -95,7 +95,7 @@ afternoon meeting, mostly played on a video call. Live at
   the word, the hints, the guesses, the drawing. A deploy ends running games; a game with no one
   online for two minutes ends (bots don't play on for no one), and an empty room is forgotten after
   half an hour.
-- **SSE down, JSON moves up** (`server/api.mjs`). Each page holds one `EventSource` with named events:
+- **SSE down, JSON moves up** (`server/api.mjs`, on Folio's `vendor/ewo/server/room-api.mjs`). Each page holds one `EventSource` with named events:
   `view` (the room as this page may see it), `canvas` (the whole drawing), `ink` (what the drawer
   added), `chat` (lines this page may read) and `react`. Everything else is a small POST with the
   seat's token in `x-kritzle-token`.
@@ -150,9 +150,11 @@ This mirrors Schätzle and Vollmond:
 ```
 server/server.mjs         the game on Folio's shared server; no dependencies
 vendor/ewo/server/        that server: static files, security headers, health check, the Census and
-                          feedback forwarders, Dashboard's defaults, the shutdown. Change it in Folio
+                          feedback forwarders, Dashboard's defaults, the shutdown, and the rooms over HTTP
+                          (room-api.mjs: JSON moves, the SSE stream). Change it in Folio
 server/game.mjs           rooms, players, turns, hints, chat, bots (no I/O; tested with a fake clock)
-server/api.mjs            the game over HTTP: JSON moves, the SSE stream
+server/api.mjs            what the shared room API needs to know about Kritzle: the lobby's choices, the token,
+                          the ink's size, the gallery and Stille Post's two reads
 server/guess.mjs          comparing guesses, near misses, the blanks and the hints
 server/scoring.mjs        points for guessers and the drawer
 server/ink.mjs            the drawing as operations: checks and limits
