@@ -4,8 +4,8 @@ import { FORGER_COLORS, FORGER_POINTS, INK_BUDGET } from '../server/game.mjs';
 import { FILL_H, FILL_W } from '../server/ink.mjs';
 import { room, setup, watch } from './helpers.mjs';
 
-const pageOf = (r, id) => r.pages[r.seats.findIndex((s) => s.player === id)];
-const seatOf = (r, id) => r.seats.find((s) => s.player === id);
+const pageOf = (r, id) => r.pages[r.seats.findIndex((s) => s.id === id)];
+const seatOf = (r, id) => r.seats.find((s) => s.id === id);
 
 /** A classic game with a spice, at the drawer's first turn with the word chosen. */
 function spiced(spice) {
@@ -22,10 +22,10 @@ function spiced(spice) {
 
 test('Würze "one stroke": a second stroke and fills are dropped', () => {
   const { games, r, drawer, guest, n } = spiced('oneline');
-  assert.equal(pageOf(r, guest.player).view.turn.spice, 'oneline');
+  assert.equal(pageOf(r, guest.id).view.turn.spice, 'oneline');
   games.act(r.code, drawer.token, 'ink', { turn: n, ops: [['s', 1, 0, 1, 10, 10, 0], ['p', 1, 20, 20, 10]] });
   games.act(r.code, drawer.token, 'ink', { turn: n, ops: [['s', 2, 0, 1, 50, 50, 20], ['f', 4, [FILL_W * FILL_H], 30]] });
-  const ops = pageOf(r, guest.player).ink.flatMap((b) => b.ops);
+  const ops = pageOf(r, guest.id).ink.flatMap((b) => b.ops);
   assert.deepEqual(ops.map((op) => op[0]), ['s', 'p']);
 });
 
@@ -34,23 +34,23 @@ test('Würze "little ink": the drawing stops at the budget', () => {
   const pts = [];
   for (let i = 0; i < 400; i++) pts.push(i % 800, 100, i);
   games.act(r.code, drawer.token, 'ink', { turn: n, ops: [['s', 1, 0, 1, 0, 0, 0], ['p', 1, ...pts]] });
-  const total = pageOf(r, guest.player).ink.flatMap((b) => b.ops).reduce((sum, op) => sum + (op[0] === 's' ? 1 : (op.length - 2) / 3), 0);
+  const total = pageOf(r, guest.id).ink.flatMap((b) => b.ops).reduce((sum, op) => sum + (op[0] === 's' ? 1 : (op.length - 2) / 3), 0);
   assert.equal(total, INK_BUDGET);
 });
 
 test('Würze "three colours": everyone sees the three; other colours are dropped, the eraser stays', () => {
   const { games, r, drawer, guest, n } = spiced('three');
-  const palette = pageOf(r, guest.player).view.turn.palette;
+  const palette = pageOf(r, guest.id).view.turn.palette;
   assert.equal(palette.length, 3);
   const outside = [...Array(24).keys()].find((c) => !palette.includes(c) && c !== 3);
   games.act(r.code, drawer.token, 'ink', { turn: n, ops: [['s', 1, outside, 1, 5, 5, 0], ['s', 2, palette[1], 1, 5, 5, 0], ['s', 3, 3, 1, 5, 5, 0]] });
-  const strokes = pageOf(r, guest.player).ink.flatMap((b) => b.ops).filter((op) => op[0] === 's');
+  const strokes = pageOf(r, guest.id).ink.flatMap((b) => b.ops).filter((op) => op[0] === 's');
   assert.deepEqual(strokes.map((op) => op[2]), [palette[1], 3]);
 });
 
 test('Würze "random" picks one per turn', () => {
   const { r, guest } = spiced('random');
-  assert.ok(['blind', 'oneline', 'ink', 'three', 'mirror', 'shaky'].includes(pageOf(r, guest.player).view.turn.spice));
+  assert.ok(['blind', 'oneline', 'ink', 'three', 'mirror', 'shaky'].includes(pageOf(r, guest.id).view.turn.spice));
 });
 
 /** A Fälscher game with four people (the host and three), started. */
@@ -93,7 +93,7 @@ test('Fälscher: one stroke per turn, in your own colour, then the next player',
   const n = r.pages[0].view.turn.n;
   assert.throws(() => games.act(r.code, second.token, 'ink', { turn: n, ops: [['s', 1, 0, 1, 5, 5, 0]] }), (e) => e.code === 'not-drawer');
   games.act(r.code, first.token, 'ink', { turn: n, ops: [['s', 1, 21, 4, 5, 5, 0], ['p', 1, 50, 50, 10], ['s', 2, 0, 1, 80, 80, 20]] });
-  const seen = pageOf(r, second.player).ink.flatMap((b) => b.ops);
+  const seen = pageOf(r, second.id).ink.flatMap((b) => b.ops);
   assert.deepEqual(seen.map((op) => op[0]), ['s', 'p'], 'a second stroke is dropped');
   assert.equal(seen[0][2], FORGER_COLORS[0], 'the colour is the player’s own');
   games.act(r.code, first.token, 'pass');
@@ -111,10 +111,10 @@ test('Fälscher: after the laps, the vote; caught, the forger names the word and
   assert.equal(r.pages[0].view.phase, 'vote');
   const word = r.pages.find((p) => p.view.me !== forgerId).view.turn.word;
   // An artist can't write the word in the chat.
-  const artist = r.seats.find((s) => s.player !== forgerId);
+  const artist = r.seats.find((s) => s.id !== forgerId);
   assert.throws(() => games.act(r.code, artist.token, 'chat', { text: word }), (e) => e.code === 'spoiler');
   for (const s of r.seats) {
-    const target = s.player === forgerId ? artist.player : forgerId;
+    const target = s.id === forgerId ? artist.id : forgerId;
     games.act(r.code, s.token, 'vote', { player: target });
   }
   clock.advance(900);
@@ -276,6 +276,6 @@ test('the host can end a Fälscher or a Stille Post game midway, too', () => {
     assert.notEqual(r.pages[0].view.phase, 'lobby', `${mode} started`);
     games.act(r.code, r.host.token, 'end');
     assert.equal(r.pages[2].view.phase, 'final', mode);
-    assert.deepEqual(r.pages[2].view.final.ended, { by: r.host.player }, mode);
+    assert.deepEqual(r.pages[2].view.final.ended, { by: r.host.id }, mode);
   }
 });

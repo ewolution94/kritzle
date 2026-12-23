@@ -12,7 +12,7 @@ function started(games, r) {
   return drawer;
 }
 
-const others = (r, drawer) => r.seats.filter((s) => s.player !== drawer.player);
+const others = (r, drawer) => r.seats.filter((s) => s.id !== drawer.id);
 const pageOf = (r, seat) => r.pages[r.seats.indexOf(seat)];
 
 test('a game needs two players, and only the host starts it', () => {
@@ -53,7 +53,7 @@ test('a right guess is never echoed, scores at the end, and moves its chat to th
   games.act(r.code, a.token, 'chat', { text: word.toUpperCase() });
   for (const page of r.pages) {
     assert.ok(!page.chat.some((l) => l.text && l.text.toLowerCase() === word.toLowerCase()), 'the word was echoed');
-    assert.ok(page.chat.some((l) => l.kind === 'guessed' && l.player === a.player));
+    assert.ok(page.chat.some((l) => l.kind === 'guessed' && l.player === a.id));
   }
   assert.equal(pageOf(r, a).view.turn.word, word);
   assert.equal(pageOf(r, b).view.turn.word, null);
@@ -65,7 +65,7 @@ test('a right guess is never echoed, scores at the end, and moves its chat to th
   assert.throws(() => games.act(r.code, a.token, 'chat', { text: word }), (e) => e.code === 'spoiler');
   assert.throws(() => games.act(r.code, drawer.token, 'chat', { text: word }), (e) => e.code === 'spoiler');
   // A second guess can't score twice; scores land at the turn's end.
-  assert.equal(pageOf(r, a).view.players.find((p) => p.id === a.player).score, 0);
+  assert.equal(pageOf(r, a).view.players.find((p) => p.id === a.id).score, 0);
 });
 
 test('everyone guessing ends the turn early; points reach the drawer too', () => {
@@ -83,8 +83,8 @@ test('everyone guessing ends the turn early; points reach the drawer too', () =>
   assert.equal(v.turn.ended, 'all');
   const scores = Object.fromEntries(v.players.map((p) => [p.id, p.score]));
   const [first, second] = others(r, drawer);
-  assert.ok(scores[first.player] > scores[second.player], 'the first to guess gets more');
-  assert.ok(scores[drawer.player] > 0);
+  assert.ok(scores[first.id] > scores[second.id], 'the first to guess gets more');
+  assert.ok(scores[drawer.id] > 0);
   assert.ok(r.pages[0].chat.some((l) => l.kind === 'word' && l.text === word));
 });
 
@@ -263,7 +263,7 @@ test('the host can end a running game for everyone; it shows the standings so fa
   games.act(r.code, r.host.token, 'end');
   const v = r.pages[1].view;
   assert.equal(v.phase, 'final');
-  assert.deepEqual(v.final.ended, { by: r.host.player });
+  assert.deepEqual(v.final.ended, { by: r.host.id });
   assert.ok(Array.isArray(v.final.drawings));
   assert.ok(drawer);
   // Over already: ending again is the wrong moment; Play again clears the mark.

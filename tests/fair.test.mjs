@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createGames } from '../server/game.mjs';
 import { hintOrder, letterIndexes } from '../server/guess.mjs';
-import { fairInt, seededInt } from './helpers.mjs';
+import { fairInt, seededInt, withIds } from './helpers.mjs';
 
 /** The chi-square value df degrees of freedom stay under with probability 1 - 1e-6 (Wilson–Hilferty). */
 function bound(df) {
@@ -57,7 +57,7 @@ test('without a source of their own, the hints and the rooms draw from node:cryp
     assert.equal(hintOrder('Leuchtturm', 3).length, 3);
     // A room with bots, started: its words on offer and the bots' first moves come from the same source.
     const clock = { now: () => 1_000_000, setTimeout: () => 0, clearTimeout() {} };
-    const games = createGames({ clock });
+    const games = withIds(createGames({ clock }));
     const host = games.create({ name: 'Anna' });
     for (let i = 0; i < 3; i++) games.act(host.code, host.token, 'bot', { add: true });
     games.act(host.code, host.token, 'start');

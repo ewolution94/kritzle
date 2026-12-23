@@ -177,6 +177,7 @@ try {
   await host.page.waitForURL(/\/[A-Z]{4}$/);
   code = new URL(host.page.url()).pathname.slice(1);
   host.seat = await seatOf(host);
+  host.seat.id = (await view(host)).me;
   say(`room ${code}`);
 
   // The guest joins through the join page.
@@ -187,6 +188,7 @@ try {
   await guest.page.locator('form button[type=submit]').click();
   await guest.page.waitForFunction((c) => localStorage.getItem(`kritzle:seat:${c}`), code);
   guest.seat = await seatOf(guest);
+  guest.seat.id = (await view(guest)).me;
 
   await act(host, 'bot', { add: true });
   await act(host, 'bot', { add: true });
@@ -231,9 +233,9 @@ async function mode(name, settings, play) {
 // Classic: skip to the host's own turn, choose, draw; the guest guesses wrong, then right.
 await mode('classic', { mode: 'classic', rounds: 2, seconds: 60, hints: 2 }, async () => {
   const skipOthers = async (v) => {
-    if (v.turn && v.turn.drawer !== host.seat.player && ['choose', 'draw'].includes(v.turn.phase)) await act(host, 'skip');
+    if (v.turn && v.turn.drawer !== host.seat.id && ['choose', 'draw'].includes(v.turn.phase)) await act(host, 'skip');
   };
-  await until(host, (v) => v.turn?.phase === 'choose' && v.turn.drawer === host.seat.player, "the host's turn", skipOthers);
+  await until(host, (v) => v.turn?.phase === 'choose' && v.turn.drawer === host.seat.id, "the host's turn", skipOthers);
   await shot(host, 'classic-choose');
   await shot(guest, 'classic-choose');
   await shot(screen, 'classic-choose');
@@ -261,12 +263,12 @@ await mode('duel', { mode: 'duel', teams: 2, rounds: 2, seconds: 60 }, async () 
   if (v.turn.phase === 'choose') {
     await shot(host, 'duel-choose');
     await shot(guest, 'duel-choose');
-    const chooser = v.turn.drawer === host.seat.player ? host : v.turn.drawer === guest.seat.player ? guest : null;
+    const chooser = v.turn.drawer === host.seat.id ? host : v.turn.drawer === guest.seat.id ? guest : null;
     if (chooser) await chooser.page.locator('button.choice').first().click();
   }
   const d = await until(host, (x) => x.turn?.phase === 'draw', 'the duel drawing');
   const drawers = (d.turn.teams ?? []).map((x) => x.drawer);
-  for (const p of [host, guest]) if (drawers.includes(p.seat.player)) await scribble(p);
+  for (const p of [host, guest]) if (drawers.includes(p.seat.id)) await scribble(p);
   await shot(host, 'duel-draw');
   await shot(guest, 'duel-draw');
   await shot(screen, 'duel-draw');
@@ -288,7 +290,7 @@ await mode('forger', { mode: 'forger', rounds: 2, laps: 1, strokeSeconds: 10 }, 
       await shot(guest, 'forger-forge');
       await shot(screen, 'forger-forge');
     }
-    const p = [host, guest].find((q) => x.turn.stroke?.player === q.seat.player);
+    const p = [host, guest].find((q) => x.turn.stroke?.player === q.seat.id);
     if (p) {
       await scribble(p);
       await shot(p, 'forger-stroke');
@@ -300,7 +302,7 @@ await mode('forger', { mode: 'forger', rounds: 2, laps: 1, strokeSeconds: 10 }, 
   await shot(screen, 'forger-vote');
   const v = await view(host);
   for (const p of [host, guest]) {
-    const target = v.turn.order.find((id) => id !== p.seat.player);
+    const target = v.turn.order.find((id) => id !== p.seat.id);
     await act(p, 'vote', { player: target }).catch(() => {});
   }
   await shot(host, 'forger-voted');

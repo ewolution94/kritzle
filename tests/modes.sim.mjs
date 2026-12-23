@@ -6,8 +6,8 @@ import { FORGER_COLORS, FORGER_POINTS, INK_BUDGET } from '../server/game.mjs';
 import { FILL_H, FILL_W } from '../server/ink.mjs';
 import { room, setup, watch } from './helpers.mjs';
 
-const pageOf = (r, id) => r.pages[r.seats.findIndex((s) => s.player === id)];
-const seatOf = (r, id) => r.seats.find((s) => s.player === id);
+const pageOf = (r, id) => r.pages[r.seats.findIndex((s) => s.id === id)];
+const seatOf = (r, id) => r.seats.find((s) => s.id === id);
 
 /** A team duel with four people in two teams, started. */
 function duelGame() {

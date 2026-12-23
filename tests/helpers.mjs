@@ -63,7 +63,7 @@ export function seededInt(seed = 1) {
 
 export function setup() {
   const clock = fakeClock();
-  const games = createGames({ clock, randomInt: seededInt(7) });
+  const games = withIds(createGames({ clock, randomInt: seededInt(7) }));
   return { clock, games };
 }
 
@@ -71,9 +71,9 @@ export function setup() {
  * A page on the room's stream, keeping what it was sent: the latest view, the chat lines, the
  * ink and the canvases.
  */
-export function watch(games, code, playerId = null) {
+export function watch(games, code, key = null) {
   const page = { view: null, chat: [], ink: [], canvas: [], reacts: [] };
-  page.close = games.subscribe(code, playerId, (event, data) => {
+  page.close = games.subscribe(code, key, (event, data) => {
     const body = JSON.parse(data);
     if (event === 'view') page.view = body;
     else if (event === 'chat') page.chat.push(...body.lines);
@@ -96,11 +96,21 @@ export function room(games, others = 2) {
 /** The seat whose turn it is to draw (from anyone's view). */
 export function drawerSeat(seats, pages) {
   const id = pages[0].view.turn.drawer;
-  return seats.find((s) => s.player === id);
+  return seats.find((s) => s.id === id);
 }
 
 /** The word, as the drawer's page shows it. */
 export function wordOf(seats, pages) {
-  const i = seats.findIndex((s) => s.player === pages[0].view.turn.drawer);
+  const i = seats.findIndex((s) => s.id === pages[0].view.turn.drawer);
   return pages[i].view.turn.word;
+}
+
+/** The rooms, with every seat's player id beside its keys: `id` is what the views name, `player` opens the stream. */
+export function withIds(rooms) {
+  const known = (seat) => ({ ...seat, id: rooms.view(seat.code, seat.player).me });
+  return Object.defineProperties({}, {
+    ...Object.getOwnPropertyDescriptors(rooms),
+    create: { value: (body) => known(rooms.create(body)), enumerable: true },
+    join: { value: (code, body) => known(rooms.join(code, body)), enumerable: true },
+  });
 }

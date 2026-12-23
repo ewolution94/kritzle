@@ -14,7 +14,7 @@ function started(games, r) {
   return drawer;
 }
 
-const others = (r, drawer) => r.seats.filter((s) => s.player !== drawer.player);
+const others = (r, drawer) => r.seats.filter((s) => s.id !== drawer.id);
 const pageOf = (r, seat) => r.pages[r.seats.indexOf(seat)];
 
 test('a whole game with bots: every player draws each round, then the podium and the gallery', () => {
@@ -29,13 +29,13 @@ test('a whole game with bots: every player draws each round, then the podium and
   const drawers = [];
   for (let step = 0; step < 400 && page.view.phase !== 'final'; step++) {
     const v = page.view;
-    if (v.phase === 'choose' && v.turn.drawer === host.player && v.turn.choices) {
-      drawers.push(host.player);
+    if (v.phase === 'choose' && v.turn.drawer === host.id && v.turn.choices) {
+      drawers.push(host.id);
       games.act(host.code, host.token, 'choose', { index: 0 });
       games.act(host.code, host.token, 'ink', { turn: page.view.turn.n, ops: [['s', 1, 0, 1, 100, 100, 0], ['p', 1, 200, 200, 30]] });
       continue;
     }
-    if (v.phase === 'draw' && v.turn.drawer !== host.player && !drawers.includes(`${v.turn.n}`)) drawers.push(`${v.turn.n}`);
+    if (v.phase === 'draw' && v.turn.drawer !== host.id && !drawers.includes(`${v.turn.n}`)) drawers.push(`${v.turn.n}`);
     clock.advance(1000);
   }
   assert.equal(page.view.phase, 'final');
@@ -58,7 +58,7 @@ test('a game that ends on its own is not marked as ended early', () => {
   games.act(host.code, host.token, 'bot', { add: true });
   games.act(host.code, host.token, 'start');
   for (let i = 0; i < 400 && page.view.phase !== 'final'; i++) {
-    if (page.view.turn?.drawer === host.player && page.view.phase === 'choose') games.act(host.code, host.token, 'choose', { index: 0 });
+    if (page.view.turn?.drawer === host.id && page.view.phase === 'choose') games.act(host.code, host.token, 'choose', { index: 0 });
     clock.advance(1000);
     games.tick();
   }
