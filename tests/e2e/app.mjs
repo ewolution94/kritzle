@@ -285,6 +285,17 @@ export default {
       await page.waitForTimeout(400);
       assert.equal(await field.inputValue(), 'A cat on a bicy');
     },
+    'Stille Post: a half-typed sentence counts when the time runs out': async (t) => {
+      const { tb, views } = await telephone(t);
+      const page = await at(t, tb, 0);
+      await page.locator('.tell input').fill('A cat on a bicy');
+      // Only the page's clock jumps; the next view (Ben is done) sets its timer by it.
+      await page.evaluate((ahead) => { const now = Date.now; Date.now = () => now() + ahead; }, 600_000);
+      await tb.act('tell', { text: 'Ben wrote this' }, tb.seats[1]);
+      await page.locator('.sent').waitFor();
+      assert.match(await page.locator('.sent').textContent(), /A cat on a bicy/);
+      assert.equal(views[0].turn.done.length, 2);
+    },
     'Stille Post: a double tap on skip skips one step': async (t) => {
       const { tb, views } = await telephone(t);
       const page = await at(t, tb, 0);

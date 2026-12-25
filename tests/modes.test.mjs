@@ -262,7 +262,10 @@ test('Stille Post: needs three; a missing phrase or drawing gets a stand-in when
   const r = room(games, 2);
   games.act(r.code, r.host.token, 'settings', { mode: 'telephone' });
   games.act(r.code, r.host.token, 'start');
-  clock.advance(46_000);
+  clock.advance(45_500);
+  assert.equal(r.pages[0].view.turn.stepKind, 'write', 'a moment for the sentences that go out when the time is up');
+  games.act(r.code, r.seats[1].token, 'tell', { text: 'Half a sent' });
+  clock.advance(1000);
   assert.equal(r.pages[0].view.turn.stepKind, 'draw');
   assert.ok(r.pages.every((p) => p.view.turn.prompt), 'a suggested word stands in for a missing phrase');
 });

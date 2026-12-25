@@ -116,6 +116,7 @@ const FORGER_REVEAL_MS = 8_000;
 export const FORGER_POINTS = Object.freeze({ escaped: 800, guessed: 500, artists: 300, vote: 100 });
 /** A stroke player gone this long is skipped. */
 const STROKE_GRACE = 5_000;
+const TELL_GRACE = 1_200;
 /** Stille Post: seconds to write or describe (drawing takes the draw time), and the longest chain. */
 const TELL_MS = 45_000;
 export const TELEPHONE_MAX_STEPS = 8;
@@ -1206,7 +1207,8 @@ export function createGames({ clock = realClock, randomInt = (n) => cryptoInt(n)
         if (e) t.suggestions.set(id, e.word);
       }
     }
-    later(r, ms, () => endStep(r));
+    // A sentence still in the field goes out by itself when the time is up: it needs a moment to get here.
+    later(r, t.stepKind === 'draw' ? ms : ms + TELL_GRACE, () => endStep(r));
     playTelephoneBots(r, t);
     touch(r);
     sendCanvas(r);

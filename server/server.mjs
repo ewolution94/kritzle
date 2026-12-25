@@ -25,9 +25,8 @@ await serve({
   root: new URL('..', import.meta.url),
   census: process.env.KRITZLE_CENSUS,
   // The gallery's downloads are drawn on a canvas and saved as blob: URLs.
-  csp: { 'img-src': ['blob:'] },
+  csp: { 'img-src': ['blob:'], 'script-src': inline },
   handlers: [api.handle],
-  csp: { 'script-src': inline },
   // Hands the host's seat on, ends a gone drawer's turn, clears out empty rooms (server/game.mjs → tick).
   tick: () => games.tick(),
   // The open event streams first: they'd hold the shutdown up.

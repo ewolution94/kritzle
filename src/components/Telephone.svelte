@@ -5,7 +5,7 @@
   (Turn.svelte): it fills the visible screen and follows visualViewport.
 -->
 <script lang="ts">
-  import { onDestroy, onMount, tick } from 'svelte';
+  import { onDestroy, onMount, tick, untrack } from 'svelte';
   import { lockScroll } from '../../vendor/ewo/elements/scroll-lock.js';
   import { api, ApiError, persist, type ChainEntry, type View } from '../lib/api';
   import { errorText, t } from '../lib/i18n.svelte';
@@ -130,6 +130,19 @@
     event.preventDefault();
     if (text.trim()) void act('tell', { text: text.trim() }, event);
   }
+
+  // The time is up with a sentence in the field: what's there goes in, finished or not (once a step).
+  let timed = -1;
+  $effect(() => {
+    if (turn.phase !== 'tell' || turn.stepKind === 'draw' || turn.myDone || !view.me || !turn.endsAt) return;
+    const now = turn.step ?? 0;
+    const timer = setTimeout(() => {
+      if (timed === now || !text.trim()) return;
+      timed = now;
+      void act('tell', { text: text.trim() });
+    }, untrack(() => room.left(turn.endsAt!)));
+    return () => clearTimeout(timer);
+  });
 
   /** Done drawing: the last ink goes up first, all within the button's wait. */
   async function finished(from: Event) {
