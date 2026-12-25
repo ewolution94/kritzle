@@ -349,6 +349,24 @@ export default {
       const [file] = await Promise.all([page.waitForEvent('download'), page.locator('.gallery > .btn').click()]);
       assert.match(file.suggestedFilename(), /^kritzle-.*\.png$/);
     },
+    'a double tap on “×” removes one person': async (t) => {
+      const tb = await table(t.base, { people: ['Anna', 'Ben', 'Cem', 'Dora'] });
+      const views = await sit(t.base, tb);
+      const page = await at(t, tb, 0, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+      const kick = page.locator('.lobby .players .kick').first();
+      await kick.waitFor();
+      await kick.scrollIntoViewIfNeeded();
+      const b = await kick.boundingBox();
+      const tap = () => page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+      await tap();
+      await page.waitForTimeout(250);
+      await tap();
+      await page.waitForTimeout(500);
+      assert.deepEqual(views[0].players.map((p) => p.name), ['Anna', 'Cem', 'Dora']);
+      await page.waitForTimeout(300);
+      await kick.click();
+      await t.until(() => views[0].players.length === 2, 'the next one, later');
+    },
     'a slow server doesn’t cost you your seat': async (t) => {
       const { tb } = await game(t);
       const page = await t.page({ storage: seatOf(tb.seats[0]) });

@@ -6,6 +6,7 @@
     "sounds": { "family": true, "default": true }
   },
   "notices": [
+    {"note": "A double tap on × takes one person off the list, not two.", "title": {"en": "× removes one person", "de": "× entfernt nur eine Person"}, "body": {"de": "Ein Doppeltipp auf × hat auch die nächste Person aus dem Raum geworfen. Jetzt geht nur, wen du angetippt hast."}, "href": "/"},
     {"note": "A double tap on “End game” only asks: the game goes on until you say yes.", "title": {"en": "A double tap doesn't end the game", "de": "Doppeltipp beendet kein Spiel"}, "body": {"de": "Ein Doppeltipp auf „Spiel beenden“ fragt nur noch nach: Das Spiel läuft weiter, bis du Ja sagst."}, "href": "/"},
     {"note": "What you're typing in Stille Post stays while the others finish.", "title": {"en": "Stille Post keeps your words", "de": "Stille Post behält deinen Satz"}, "body": {"de": "Bisher war dein halber Satz weg, sobald jemand anderes fertig wurde. Jetzt bleibt er stehen, bis du ihn abschickst."}, "href": "/"},
     {"note": "Your drawing reaches everyone, even when your connection stumbles.", "title": {"en": "No lines lost", "de": "Kein Strich geht verloren"}, "body": {"de": "Hakt kurz dein Netz, während du zeichnest, kommen die Striche nach, und alle sehen das ganze Bild."}, "href": "/"},

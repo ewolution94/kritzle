@@ -154,6 +154,19 @@
     }
   }
 
+  // Someone leaves the list and the next one's button is under the finger: the second tap of a double tap
+  // doesn't remove them too.
+  let moved = -Infinity;
+  let people = '';
+  $effect(() => {
+    const now = view.players.map((p) => p.id).join();
+    if (people && now !== people) moved = performance.now();
+    people = now;
+  });
+  function kick(player: string, event: Event) {
+    if (performance.now() - moved > 600) void act('kick', { player }, event);
+  }
+
   async function copy() {
     try {
       await navigator.clipboard.writeText(link);
@@ -209,7 +222,7 @@
             {#if p.bot}<span class="tag bot">{t('bot')}</span>{/if}
           </span>
           {#if isHost && p.id !== view.me && !p.bot}
-            <button class="kick" type="button" aria-label={t('kick', { name: p.name })} onclick={(e) => act('kick', { player: p.id }, e)}>×</button>
+            <button class="kick" type="button" aria-label={t('kick', { name: p.name })} onclick={(e) => kick(p.id, e)}>×</button>
           {/if}
         </li>
       {/each}
