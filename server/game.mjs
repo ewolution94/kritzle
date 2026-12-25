@@ -141,10 +141,11 @@ export class GameError extends Error {
 const realClock = { now: Date.now, setTimeout: (fn, ms) => setTimeout(fn, ms), clearTimeout: (h) => clearTimeout(h) };
 
 /**
- * @param {{ clock?: Clock, randomInt?: (n: number) => number }} [options]
- *   randomInt picks words, bots' moves and hints (tests pass a seeded one)
+ * @param {{ clock?: Clock, randomInt?: (n: number) => number, report?: (error: unknown) => void }} [options]
+ *   randomInt picks words, bots' moves and hints (tests pass a seeded one); report hears of an error in a
+ *   room's timer, which ends that room and no other
  */
-export function createGames({ clock = realClock, randomInt = (n) => cryptoInt(n) } = {}) {
+export function createGames({ clock = realClock, randomInt = (n) => cryptoInt(n), report = (error) => console.error(error) } = {}) {
   /** @type {Map<string, any>} */
   const rooms = new Map();
   const created = [];
@@ -309,10 +310,24 @@ export function createGames({ clock = realClock, randomInt = (n) => cryptoInt(n)
   function later(r, ms, fn) {
     const handle = clock.setTimeout(() => {
       r.timers.delete(handle);
-      if (rooms.get(r.code) === r) fn();
+      if (rooms.get(r.code) !== r) return;
+      // Nobody waits for a timer, so an error in here would end the server, and with it every other room.
+      try {
+        fn();
+      } catch (error) {
+        report(error);
+        end(r);
+      }
     }, ms);
     r.timers.add(handle);
     return handle;
+  }
+
+  /** A room that can't go on: its pages hear that it's gone. */
+  function end(r) {
+    clearTimers(r);
+    for (const s of r.subscribers) s.send('view', JSON.stringify({ code: r.code, phase: 'gone' }));
+    rooms.delete(r.code);
   }
 
   function clearTimers(r) {
@@ -947,7 +962,9 @@ export function createGames({ clock = realClock, randomInt = (n) => cryptoInt(n)
       g.forgers.clear();
       candidates = people.filter((p) => !goneFor(p, DRAWER_GRACE));
     }
-    const forger = candidates[randomInt(candidates.length)] ?? people[0];
+    // Everyone's page is away: anyone will do.
+    if (!candidates.length) candidates = people;
+    const forger = candidates[randomInt(candidates.length)];
     g.forgers.add(forger.id);
     const [entry] = drawChoices(g.words, 1, g.seen, false, randomInt);
     if (!entry) return finish(r);
@@ -1173,6 +1190,8 @@ export function createGames({ clock = realClock, randomInt = (n) => cryptoInt(n)
     if (t.step >= t.steps) return startShowcase(r);
     if (t.step > 0) t.n = ++r.game.n;
     t.stepKind = stepKind(t.step);
+    // A step that ended while the last one's short pause was running (a skip, the clock) took its timer along.
+    t.ending = false;
     t.done = new Set();
     t.texts = new Map();
     t.drawings = new Map();
@@ -1402,16 +1421,18 @@ export function createGames({ clock = realClock, randomInt = (n) => cryptoInt(n)
   function canvasesFor(r, playerId) {
     const t = r.turn;
     if (!t || t.phase === 'choose') return [];
+    // The last of this player's batches in it, so their page knows what it still has to send.
+    const seen = playerId ? t.inkSeen?.get(playerId) : undefined;
     if (t.kind === 'telephone') {
       // Only your own drawing of this step, coming back to it; nobody watches anyone else draw.
       const own = playerId && t.phase === 'tell' && t.stepKind === 'draw' ? t.drawings.get(playerId) : null;
-      return own ? [{ turn: t.n, team: null, ops: toOps(own) }] : [];
+      return own ? [{ turn: t.n, team: null, ops: toOps(own), seen }] : [];
     }
-    if (t.kind !== 'duel') return [{ turn: t.n, team: null, ops: toOps(t.drawing) }];
+    if (t.kind !== 'duel') return [{ turn: t.n, team: null, ops: toOps(t.drawing), seen }];
     const p = playerId ? r.players.get(playerId) : null;
     return t.teams
       .filter((x) => t.phase === 'reveal' || !p || x.team === p.team)
-      .map((x) => ({ turn: t.n, team: x.team, ops: toOps(x.drawing) }));
+      .map((x) => ({ turn: t.n, team: x.team, ops: toOps(x.drawing), seen }));
   }
 
   function sendCanvas(r) {
@@ -1713,6 +1734,13 @@ export function createGames({ clock = realClock, randomInt = (n) => cryptoInt(n)
           requirePhase(r, 'draw', 'forge', 'tell');
           // A batch from a turn that's over (sent just as time ran out) is dropped quietly.
           if (body?.turn !== t.n) return;
+          // A batch sent again because its answer got lost is in the drawing already.
+          if (Number.isSafeInteger(body?.batch)) {
+            const page = String(body?.page ?? '').slice(0, 16);
+            const seen = t.inkSeen?.get(p.id);
+            if (seen?.page === page && body.batch <= seen.batch) return;
+            (t.inkSeen ??= new Map()).set(p.id, { page, batch: body.batch });
+          }
           if (t.kind === 'classic') {
             if (t.drawer !== p.id) throw new GameError('not-drawer', 403);
             sendInk(r, t.n, applyOps(t.drawing, spiceFilter(t, t.drawing, body?.ops)), { except: p.id });

@@ -56,6 +56,10 @@
   let canvas: HTMLCanvasElement;
   let shown = 0;
   let active: number | null = null;
+  /** The finger or pen that draws: another one touching the sheet meanwhile adds nothing. */
+  let pointer = -1;
+  /** When the sheet became this player's to draw on. */
+  let since = -Infinity;
   let current: number[] = [];
   let currentColor = 0;
   let currentSize = 1;
@@ -87,9 +91,12 @@
     if (turn.n !== shown) show(turn.n);
   });
 
-  // Fälscher: each turn of mine allows one new stroke.
+  // Fälscher: each turn of mine allows one new stroke. The pen comes off the sheet when the time is up.
   $effect(() => {
-    if (drawing) mine = 0;
+    if (drawing) {
+      mine = 0;
+      since = performance.now();
+    } else active = null;
   });
 
   onMount(() => {
@@ -155,8 +162,11 @@
   }
 
   function down(event: PointerEvent) {
-    if (!drawing || event.button > 0 || !allowed()) return;
+    if (!drawing || event.button > 0 || active !== null || !allowed()) return;
     event.preventDefault();
+    // The word's button lay over the sheet: a double tap on it draws nothing.
+    if (!stroke && performance.now() - since < 350) return;
+    pointer = event.pointerId;
     try {
       canvas.setPointerCapture(event.pointerId);
     } catch {
@@ -185,7 +195,7 @@
   }
 
   function move(event: PointerEvent) {
-    if (active === null) return;
+    if (active === null || event.pointerId !== pointer) return;
     const events = event.getCoalescedEvents?.() ?? [];
     const pts: number[] = [];
     const t = elapsed();
@@ -202,8 +212,8 @@
     spend(pts.length / 3);
   }
 
-  function up() {
-    if (active === null) return;
+  function up(event: PointerEvent) {
+    if (active === null || event.pointerId !== pointer) return;
     active = null;
     if (spice === 'mirror' && current.length >= 3) {
       // The mirrored copy follows once the pen lifts (only the latest stroke can grow).

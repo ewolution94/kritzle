@@ -47,6 +47,7 @@
 
   function holdStart(event: PointerEvent) {
     event.preventDefault();
+    if (event.button > 0) return;
     holding = true;
     clearTimeout(holdTimer);
     holdTimer = window.setTimeout(() => {
@@ -67,7 +68,7 @@
   onMount(() => {
     const key = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
-      if (target?.closest('input, textarea, [contenteditable]')) return;
+      if (target?.closest('input, textarea, [contenteditable]') || document.querySelector('ewo-sheet[open]')) return;
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'z') {
         event.preventDefault();
         onundo();

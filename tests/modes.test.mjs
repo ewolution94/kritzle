@@ -279,3 +279,27 @@ test('the host can end a Fälscher or a Stille Post game midway, too', () => {
     assert.deepEqual(r.pages[2].view.final.ended, { by: r.host.id }, mode);
   }
 });
+
+test('ink sent twice, because its answer got lost, is in the drawing once', () => {
+  const { games, r, drawer, guest, n } = spiced('off');
+  const send = (page, batch, x) => games.act(r.code, drawer.token, 'ink', { turn: n, page, batch, ops: [['s', batch, 0, 1, x, 10, 0]] });
+  send('one', 1, 10);
+  send('one', 1, 10);
+  send('one', 2, 20);
+  send('two', 1, 30); // another tab counts for itself
+  assert.deepEqual(pageOf(r, guest.id).ink.flatMap((b) => b.ops).map((op) => op[4]), [10, 20, 30]);
+});
+
+test('Stille Post: a skip right after the last one finished doesn’t leave the next steps waiting', () => {
+  const { games, clock } = setup();
+  const r = room(games, 3);
+  games.act(r.code, r.host.token, 'settings', { mode: 'telephone' });
+  games.act(r.code, r.host.token, 'start');
+  for (const s of r.seats) games.act(r.code, s.token, 'tell', { text: 'Satz' });
+  clock.advance(100);
+  games.act(r.code, r.host.token, 'skip');
+  assert.equal(r.pages[0].view.turn.step, 1);
+  for (const s of r.seats) games.act(r.code, s.token, 'done');
+  clock.advance(1000);
+  assert.equal(r.pages[0].view.turn.step, 2);
+});

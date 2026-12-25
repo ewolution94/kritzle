@@ -5,5 +5,10 @@
     "lang": { "family": true },
     "sounds": { "family": true, "default": true }
   },
-  "notices": []
+  "notices": [
+    {"note": "What you're typing in Stille Post stays while the others finish.", "title": {"en": "Stille Post keeps your words", "de": "Stille Post behält deinen Satz"}, "body": {"de": "Bisher war dein halber Satz weg, sobald jemand anderes fertig wurde. Jetzt bleibt er stehen, bis du ihn abschickst."}, "href": "/"},
+    {"note": "Your drawing reaches everyone, even when your connection stumbles.", "title": {"en": "No lines lost", "de": "Kein Strich geht verloren"}, "body": {"de": "Hakt kurz dein Netz, während du zeichnest, kommen die Striche nach, und alle sehen das ganze Bild."}, "href": "/"},
+    {"note": "A resting palm or a second finger no longer draws.", "title": {"en": "Rest your hand while you draw", "de": "Hand auflegen beim Zeichnen"}, "body": {"de": "Es zeichnet nur noch der Finger, mit dem du angefangen hast. Der Handballen und ein zweiter Finger malen nichts mehr dazwischen."}, "href": "/"},
+    {"note": "Come back to a room on a slow connection and your seat is still yours.", "title": {"en": "Your seat waits for you", "de": "Dein Platz wartet auf dich"}, "body": {"de": "Kommst du mit langsamer Verbindung in einen Raum zurück, behältst du deinen Platz und deine Punkte."}, "href": "/"}
+  ]
 }

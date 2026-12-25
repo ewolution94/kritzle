@@ -119,6 +119,7 @@ afternoon meeting, mostly played on a video call. Live at
 npm install
 npm run dev          # http://localhost:6110, the game server included
 npm run check        # svelte-check / TypeScript
+node ../folio/e2e/run.mjs kritzle             # the browser tests (tests/e2e/app.mjs), local only, with Folio's checkout next door
 npm test             # unit tests: the game, guesses, points, ink, words, Census (Node 24+; CI runs these)
 npm run test:sim     # the simulated games: whole games through a room by bots, a Team duel (local only)
 npm run build && npm start   # production server on :8080 (or --port 6111)

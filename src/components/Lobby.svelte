@@ -10,7 +10,7 @@
   import { errorText, t, type Key } from '../lib/i18n.svelte';
   import type { Room } from '../lib/room.svelte';
   import { saveAvatar, saveCustom, savedCustom } from '../lib/session';
-  import { actAt } from '../lib/waits';
+  import { actAt, waitAt } from '../lib/waits';
   import Avatar from './Avatar.svelte';
   import AvatarMaker from './AvatarMaker.svelte';
   import Qr from './Qr.svelte';
@@ -36,7 +36,7 @@
   const PACKS = $derived(config?.packs ?? ['everyday', 'animals', 'food', 'places', 'jobs', 'office', 'sports', 'nature', 'things', 'travel', 'hobbies', 'fantasy']);
 
   let pending: Partial<Settings> = $state({});
-  let sending = false;
+  let sending: Promise<void> | null = null;
   let error = $state('');
   let more = $state(false);
   let copied = $state(false);
@@ -84,16 +84,16 @@
     if (sending) return;
     const body = { ...pending };
     if (!Object.keys(body).length) return;
-    sending = true;
     error = '';
-    try {
-      await room.act('settings', body);
-    } catch (e) {
-      pending = {};
-      error = errorText(e instanceof ApiError ? e.code : 'other');
-    } finally {
-      sending = false;
-    }
+    sending = room.act('settings', body).then(
+      () => {},
+      (e) => {
+        pending = {};
+        error = errorText(e instanceof ApiError ? e.code : 'other');
+      },
+    );
+    await sending;
+    sending = null;
     if (Object.keys(pending).length && !same(pending, body)) void flush();
   }
 
@@ -106,7 +106,32 @@
     customText = text;
     saveCustom(text);
     clearTimeout(customTimer);
-    customTimer = window.setTimeout(() => change({ custom: text }), 700);
+    customTimer = window.setTimeout(() => {
+      customTimer = 0;
+      change({ custom: text });
+    }, 700);
+  }
+
+  /** The start waits for the settings on their way, and for own words typed a moment ago. */
+  async function start(from: Event) {
+    error = '';
+    try {
+      await waitAt(
+        from,
+        async (signal) => {
+          if (customTimer) {
+            clearTimeout(customTimer);
+            customTimer = 0;
+            change({ custom: customText });
+          }
+          while (sending) await sending;
+          await room.act('start', undefined, signal);
+        },
+        t('wait_start'),
+      );
+    } catch (e) {
+      error = errorText(e instanceof ApiError ? e.code : 'other');
+    }
   }
 
   onMount(() => {
@@ -355,7 +380,7 @@
 
   <div class="go">
     {#if isHost}
-      <button class="btn primary block" type="button" disabled={view.players.length < minPlayers} onclick={(e) => act('start', undefined, e)}>{t('start')}</button>
+      <button class="btn primary block" type="button" disabled={view.players.length < minPlayers} onclick={start}>{t('start')}</button>
       {#if view.players.length < minPlayers}<p class="hint center">{minPlayers === 3 ? t('startNeedsThree') : t('startNeeds')}</p>{/if}
     {:else}
       <p class="waiting display">{t('waitingFor', { name: hostName })}</p>
@@ -387,6 +412,7 @@
 <style>
   .lobby {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 22px;
     max-width: 980px;
     margin: 12px auto 0;

@@ -260,5 +260,18 @@ export const api = {
     request<{ drawings: { n: number; drawer: string; word: string; kind: 'classic' | 'duel' | 'forger' | 'telephone'; team: number | null; ops: Op[] }[] }>(`/api/rooms/${code}/gallery`),
 };
 
+/** Asks again until it answers, for what a page can't do without; a refusal of the server's (4xx) is final. */
+export async function persist<T>(run: () => Promise<T>, wanted: () => boolean): Promise<T> {
+  for (let wait = 500; ; wait = Math.min(wait * 2, 8000)) {
+    try {
+      return await run();
+    } catch (e) {
+      if (!wanted() || (e instanceof ApiError && e.status >= 400 && e.status < 500)) throw e;
+      await new Promise((r) => setTimeout(r, wait));
+      if (!wanted()) throw e;
+    }
+  }
+}
+
 /** Room codes: four consonants (server/game.mjs → CODE). */
 export const CODE = /^[BCDFGHJKLMNPQRSTVWXZ]{4}$/;

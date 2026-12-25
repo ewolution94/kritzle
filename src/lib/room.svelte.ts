@@ -5,7 +5,7 @@
 // reconnects itself, with backoff, and right away when the tab comes back or the network returns
 // (learnings/node-server.md).
 
-import { api, type ChatLine, type Seat, type View } from './api';
+import { api, persist, type ChatLine, type Seat, type View } from './api';
 import type { Op } from './ink';
 
 const BACKOFF = [1000, 2000, 4000, 8000, 15000];
@@ -13,6 +13,8 @@ const BACKOFF = [1000, 2000, 4000, 8000, 15000];
 const STALE = 45_000;
 /** The drawer's ink goes up this often while the pen moves. */
 const INK_EVERY = 50;
+/** An ink batch without an answer for this long is sent again. */
+const INK_WAIT = 6000;
 const CHAT_KEEP = 200;
 
 type InkListener = (event: { kind: 'canvas' | 'ink'; turn: number; team: number | null; ops: Op[] }) => void;
@@ -48,6 +50,12 @@ export class Room {
   #react = new Set<ReactListener>();
   #pending: Op[] = [];
   #pendingTurn = 0;
+  #pendingTeam: number | null = null;
+  /** The batch on its way, kept until the server has it: sent again when the answer doesn't come. */
+  #flight: { turn: number; batch: number; ops: Op[] } | null = null;
+  #batch = 0;
+  /** Names this page's batches, so a second tab of the same player isn't taken for a repeat. */
+  #page = Math.random().toString(36).slice(2, 12);
   #sending = false;
   #sendTimer = 0;
   #ready = new Set<() => void>();
@@ -89,6 +97,7 @@ export class Room {
 
   /** Resolves with the first view (the room is ready to show); rejects when `signal` gives up. */
   ready(signal?: AbortSignal) {
+    if (signal?.aborted) return Promise.reject(signal.reason);
     if (this.view) return Promise.resolve();
     return new Promise<void>((resolve, reject) => {
       const done = () => {
@@ -140,6 +149,7 @@ export class Room {
       this.#pending = [];
       this.#pendingTurn = turn;
     }
+    this.#pendingTeam = team;
     for (const op of ops) {
       const last = this.#pending.at(-1);
       // More points of the stroke that's already waiting join its op.
@@ -164,15 +174,21 @@ export class Room {
   #flush = async () => {
     this.#sendTimer = 0;
     if (!this.#pending.length || !this.seat) return;
-    const turn = this.#pendingTurn;
-    const ops = this.#pending.splice(0, 400);
+    const seat = this.seat;
+    const flight = { turn: this.#pendingTurn, batch: ++this.#batch, ops: this.#pending.splice(0, 400) };
+    this.#flight = flight;
     this.#sending = true;
     try {
-      await api.act(this.seat, 'ink', { turn, ops });
+      // Lost on the way, it goes again (the server knows a batch it has by its number), as long as the
+      // turn is on; refused, it's dropped: the server's drawing is what counts.
+      await persist(
+        () => api.act(seat, 'ink', { turn: flight.turn, ops: flight.ops, page: this.#page, batch: flight.batch }, AbortSignal.timeout(INK_WAIT)),
+        () => !this.#closed && this.view?.turn?.n === flight.turn && this.view.phase !== 'reveal',
+      );
     } catch {
-      // The turn ended, or the network dropped: the server's drawing is what counts (it comes
-      // back as the whole canvas on reconnect).
+      // see above
     } finally {
+      this.#flight = null;
       this.#sending = false;
       if (this.#pending.length) this.#sendTimer = window.setTimeout(this.#flush, INK_EVERY);
     }
@@ -208,8 +224,13 @@ export class Room {
     });
     source.addEventListener('canvas', (event) => {
       this.#last = Date.now();
-      const body = parse<{ turn: number; team: number | null; ops: Op[] }>(event);
+      const body = parse<{ turn: number; team: number | null; ops: Op[]; seen?: { page: string; batch: number } }>(event);
       if (!body) return;
+      // Coming back mid-drawing: what the server doesn't have yet stays on the drawer's sheet.
+      if (body.turn === this.#pendingTurn && (body.team ?? null) === this.#pendingTeam) {
+        const flight = this.#flight?.turn === body.turn && !(body.seen?.page === this.#page && body.seen.batch >= this.#flight.batch) ? this.#flight.ops : [];
+        body.ops = [...body.ops, ...flight, ...this.#pending].map((op) => [...op]);
+      }
       this.drawings[keyOf(body.team)] = { turn: body.turn, ops: body.ops };
       for (const fn of this.#ink) fn({ kind: 'canvas', turn: body.turn, team: body.team ?? null, ops: body.ops });
     });

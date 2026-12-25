@@ -5,7 +5,7 @@
 -->
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { api, ApiError, type View } from '../lib/api';
+  import { api, ApiError, persist, type View } from '../lib/api';
   import { errorText, num, t, type Key } from '../lib/i18n.svelte';
   import { timelapseGif } from '../lib/gif';
   import { duration, firstInk, H, paintAll, render, toActions, W, type Action } from '../lib/ink';
@@ -43,7 +43,9 @@
   const telephone = $derived(view.game?.mode === 'telephone');
 
   onMount(() => {
-    api.gallery(view.code).then(
+    let here = true;
+    // The drawings live only in the server's memory: a hiccup mustn't cost them.
+    persist(() => api.gallery(view.code), () => here).then(
       ({ drawings: list }) => {
         const info = new Map((view.final?.drawings ?? []).map((d) => [d.n, d]));
         drawings = list.map((d) => {
@@ -54,7 +56,10 @@
       },
       () => (loading = false),
     );
-    return () => cancelAnimationFrame(frame);
+    return () => {
+      here = false;
+      cancelAnimationFrame(frame);
+    };
   });
 
   /** The timelapse: from the first line on, in the drawing's own rhythm, squeezed into at most eight seconds. */

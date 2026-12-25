@@ -5,9 +5,9 @@
   (Turn.svelte): it fills the visible screen and follows visualViewport.
 -->
 <script lang="ts">
-  import { onMount, tick } from 'svelte';
+  import { onDestroy, onMount, tick } from 'svelte';
   import { lockScroll } from '../../vendor/ewo/elements/scroll-lock.js';
-  import { api, ApiError, type ChainEntry, type View } from '../lib/api';
+  import { api, ApiError, persist, type ChainEntry, type View } from '../lib/api';
   import { errorText, t } from '../lib/i18n.svelte';
   import type { Op } from '../lib/ink';
   import type { Room } from '../lib/room.svelte';
@@ -33,6 +33,9 @@
   let typing = $state(false);
   let promptOps: Op[] | null = $state(null);
   let promptFor = -1;
+  let asked = false;
+  let here = true;
+  onDestroy(() => (here = false));
   let chains: { owner: string; entries: ChainEntry[] }[] | null = $state(null);
   let list: HTMLOListElement | undefined = $state();
   let stage: HTMLDivElement;
@@ -53,19 +56,29 @@
   const owner = $derived(turn.show ? names.get(turn.show.owner) : null);
 
   // A new step: an empty field, and the drawing to describe fetched once.
+  const step = $derived(turn.step);
   $effect(() => {
-    void turn.step;
+    // The step alone: `turn` is a new object with every view, whenever anyone finishes.
+    void step;
     text = '';
+    typing = false;
   });
   $effect(() => {
     if (turn.phase === 'tell' && turn.promptDrawing && room.seat && promptFor !== turn.n) {
-      promptFor = turn.n;
+      const n = turn.n;
+      const seat = room.seat;
+      promptFor = n;
       promptOps = null;
-      api.prompt(room.seat).then((p) => (promptOps = p.ops), () => (promptOps = []));
+      persist(() => api.prompt(seat), () => promptFor === n && here).then(
+        (p) => promptFor === n && (promptOps = p.ops),
+        () => promptFor === n && (promptOps = []),
+      );
     }
   });
   $effect(() => {
-    if (turn.phase === 'showcase' && !chains) api.chains(view.code).then((c) => (chains = c.chains), () => {});
+    if (turn.phase !== 'showcase' || asked) return;
+    asked = true;
+    persist(() => api.chains(view.code), () => here).then((c) => (chains = c.chains), () => {});
   });
   // The newest entry scrolls into view.
   $effect(() => {
@@ -103,6 +116,14 @@
       error = errorText(e instanceof ApiError ? e.code : 'other');
       setTimeout(() => (error = ''), 2500);
     }
+  }
+
+  /** A second tap on "skip" would skip the next step too, before anyone has seen it. */
+  let skipped = -Infinity;
+  async function skip(from: Event) {
+    if (performance.now() - skipped < 800) return;
+    await act('skip', undefined, from);
+    skipped = performance.now();
   }
 
   function send(event: SubmitEvent) {
@@ -143,7 +164,7 @@
     </div>
     <div class="end">
       {#if isHost && turn.phase === 'tell'}
-        <button class="icon" type="button" aria-label={t('skipTurn')} title={t('skipTurn')} onclick={(e) => act('skip', undefined, e)}>
+        <button class="icon" type="button" aria-label={t('skipTurn')} title={t('skipTurn')} onclick={skip}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l9 7-9 7z" /><path d="M18 5v14" /></svg>
         </button>
       {/if}
@@ -235,6 +256,7 @@
     z-index: 10;
     height: var(--vv-h, 100dvh);
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr) auto;
     gap: 8px;
     padding: 0 12px max(10px, env(safe-area-inset-bottom));

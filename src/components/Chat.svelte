@@ -38,7 +38,8 @@
     try {
       await room.act('chat', { text: message });
     } catch (e) {
-      text = message;
+      // Back into the field, unless the next guess is already being typed.
+      if (!text.trim()) text = message;
       error = errorText(e instanceof ApiError ? e.code : 'other');
       clearTimeout(errorTimer);
       errorTimer = window.setTimeout(() => (error = ''), 2500);
