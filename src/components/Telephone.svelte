@@ -452,4 +452,25 @@
       padding: 0 20px 16px;
     }
   }
+
+  /* On a wide screen: one group in the middle (as Turn.svelte's), not a head, a field and the players in
+     three corners. With a sheet to draw or look at, the column takes the sheet's width. */
+  @media (min-width: 900px) {
+    .stage {
+      --col: 760px;
+      grid-template-rows: auto minmax(0, auto) auto;
+      align-content: center;
+      gap: 20px;
+      padding-inline: max(12px, (100% - var(--col)) / 2);
+    }
+    .stage:has(.sheet-box) {
+      --col: clamp(760px, (var(--vv-h, 100dvh) - 330px) * 4 / 3, 1180px);
+    }
+    .center {
+      width: 100%;
+    }
+    .what {
+      font-size: 20px;
+    }
+  }
 </style>

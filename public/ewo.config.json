@@ -6,6 +6,7 @@
     "sounds": { "family": true, "default": true }
   },
   "notices": [
+    {"note": "On a wide screen, Stille Post sits together in the middle, and the big screen's lists are easier to read.", "title": {"en": "Better on wide screens", "de": "Besser auf breiten Bildschirmen"}, "body": {"de": "Stille Post steht auf breiten Bildschirmen zusammen in der Mitte, und die Listen auf dem großen Bildschirm sind größer."}, "href": "/"},
     {"note": "In Stille Post, a sentence you haven't finished counts when the time runs out.", "title": {"en": "Half a sentence counts", "de": "Auch ein halber Satz zählt"}, "body": {"de": "Ist die Zeit in Stille Post um, geht ab, was im Feld steht, auch halb fertig. Bisher stand dann nur „…“ da."}, "href": "/"},
     {"note": "A double tap on × takes one person off the list, not two.", "title": {"en": "× removes one person", "de": "× entfernt nur eine Person"}, "body": {"de": "Ein Doppeltipp auf × hat auch die nächste Person aus dem Raum geworfen. Jetzt geht nur, wen du angetippt hast."}, "href": "/"},
     {"note": "A double tap on “End game” only asks: the game goes on until you say yes.", "title": {"en": "A double tap doesn't end the game", "de": "Doppeltipp beendet kein Spiel"}, "body": {"de": "Ein Doppeltipp auf „Spiel beenden“ fragt nur noch nach: Das Spiel läuft weiter, bis du Ja sagst."}, "href": "/"},

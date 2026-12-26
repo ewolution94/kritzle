@@ -449,4 +449,11 @@
     gap: 1vh;
     font: 600 2.4vh/1.2 var(--ewo-sans);
   }
+
+  /* Read from across the room: the players and the chat grow with the screen, as the rest does. */
+  @media (min-height: 1100px) {
+    .turn aside {
+      zoom: 1.4;
+    }
+  }
 </style>

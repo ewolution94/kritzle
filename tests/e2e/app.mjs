@@ -123,17 +123,18 @@ export default {
     await all.end.act('end');
     return all;
   },
+  align: ['.bar', 'main'],
   pages: [
     { name: 'home', path: '/', ready: '.home h1' },
     { name: 'join', path: (d) => `/${d.empty.code}`, ready: '.join h1', offline: false },
     { name: 'lobby', path: (d) => `/${d.lobby.code}`, ready: '.lobby .players li', offline: false },
-    { name: 'the words', path: (d) => `/${d.choose.code}`, ready: '.choices .choice', offline: false },
-    { name: 'the drawer', path: (d) => `/${d.draw.code}`, ready: '.dock .swatch', offline: false },
-    { name: 'guessing', path: (d) => `/${d.guess.code}`, ready: '.stage .chat li', offline: false },
-    { name: 'Fälscher', path: (d) => `/${d.forger.code}`, ready: '.stage .order li', offline: false },
-    { name: 'Stille Post', path: (d) => `/${d.write.code}`, ready: '.stage .tell input', offline: false },
+    { name: 'the words', align: 'the drawing and its columns are one group, with a head of its own', path: (d) => `/${d.choose.code}`, ready: '.choices .choice', offline: false },
+    { name: 'the drawer', align: 'the drawing and its columns are one group, with a head of its own', path: (d) => `/${d.draw.code}`, ready: '.dock .swatch', offline: false },
+    { name: 'guessing', align: 'the drawing and its columns are one group, with a head of its own', path: (d) => `/${d.guess.code}`, ready: '.stage .chat li', offline: false },
+    { name: 'Fälscher', align: 'the drawing and its columns are one group, with a head of its own', path: (d) => `/${d.forger.code}`, ready: '.stage .order li', offline: false },
+    { name: 'Stille Post', align: 'the drawing and its columns are one group, with a head of its own', path: (d) => `/${d.write.code}`, ready: '.stage .tell input', offline: false },
     { name: 'the end', path: (d) => `/${d.end.code}`, ready: '.final .gallery img', offline: false },
-    { name: 'the big screen', path: (d) => `/${d.screen.code}/screen`, ready: '.screen canvas', offline: false },
+    { name: 'the big screen', align: 'a big screen, read from across the room', path: (d) => `/${d.screen.code}/screen`, ready: '.screen canvas', offline: false },
   ],
   storage: [
     { key: 'kritzle:avatar', value: [3, 4, 5, 1, 2], id: () => 'a face' },
@@ -301,15 +302,16 @@ export default {
       const page = await at(t, tb, 0);
       const skip = page.locator('.end button.icon');
       await skip.waitFor();
-      const b = await skip.boundingBox();
-      await page.mouse.click(b.x + 15, b.y + 15);
+      // Where it stands right now: on a wide screen it moves with the step's sheet.
+      const press = async () => { const b = await skip.boundingBox(); await page.mouse.click(b.x + 15, b.y + 15); };
+      await press();
       await t.until(() => views[0].turn.step === 1, 'the next step');
       await page.waitForTimeout(150);
-      await page.mouse.click(b.x + 15, b.y + 15);
+      await press();
       await page.waitForTimeout(500);
       assert.equal(views[0].turn.step, 1);
       await page.waitForTimeout(700);
-      await page.mouse.click(b.x + 15, b.y + 15);
+      await press();
       await t.until(() => views[0].turn.step === 2, 'a later skip');
     },
     'Stille Post: the keyboard’s room is given back for the drawing, and a slow server still shows it': async (t) => {
