@@ -62,6 +62,10 @@ html {
   background-position: -1px -1px;
   overflow-x: clip;
 }
+/* Not while the focus is in the bar itself: the page would jump by the padding. */
+html:has(header.bar:focus-within) {
+  scroll-padding-top: 0;
+}
 
 /* Quick taps on controls (a setting's chips, the maker's arrows, the colours) never zoom the page;
    pinching still does. Two taps on a chip zoomed Safari to 1.6×, and the sticky bar stayed on the
