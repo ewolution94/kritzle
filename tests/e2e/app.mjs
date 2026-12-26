@@ -134,7 +134,7 @@ export default {
     { name: 'Fälscher', align: 'the drawing and its columns are one group, with a head of its own', path: (d) => `/${d.forger.code}`, ready: '.stage .order li', offline: false },
     { name: 'Stille Post', align: 'the drawing and its columns are one group, with a head of its own', path: (d) => `/${d.write.code}`, ready: '.stage .tell input', offline: false },
     { name: 'the end', path: (d) => `/${d.end.code}`, ready: '.final .gallery img', offline: false },
-    { name: 'the big screen', align: 'a big screen, read from across the room', path: (d) => `/${d.screen.code}/screen`, ready: '.screen canvas', offline: false },
+    { name: 'the big screen', align: 'a big screen, read from across the room', path: (d) => `/${d.screen.code}/screen`, ready: '.screen canvas, .small .code', offline: false },
   ],
   storage: [
     { key: 'kritzle:avatar', value: [3, 4, 5, 1, 2], id: () => 'a face' },
@@ -150,6 +150,23 @@ export default {
   layoutSkip: ['.screen *'],
   skip: { 'blocked storage': 'a seat lives in the storage, so rooms ask for a name again; own test below' },
   tests: {
+    'the big screen on a phone says where it belongs, and leads back': async (t) => {
+      const page = await t.page({ viewport: { width: 390, height: 844 } });
+      const asked = [];
+      page.on('request', (r) => r.url().includes('/events') && asked.push(r.url()));
+      await page.goto(`${t.base}/${t.data.screen.code}/screen`);
+      await page.locator('.small .code').waitFor();
+      assert.equal(await page.locator('.small .code').innerText(), t.data.screen.code);
+      assert.equal(await page.locator('.screen').count(), 0);
+      assert.deepEqual(asked, [], 'no live connection for a page that only points elsewhere');
+      // On a bigger window it's the big screen again, and the other way round.
+      await page.setViewportSize({ width: 1280, height: 720 });
+      await page.locator('.screen canvas').first().waitFor();
+      await page.setViewportSize({ width: 844, height: 390 });
+      await page.locator('.small .btn').click();
+      await page.locator('.join h1, .lobby, .stage').first().waitFor();
+      assert.equal(new URL(page.url()).pathname, `/${t.data.screen.code}`);
+    },
     'what you draw arrives: strokes, a fill, undo, clear held': async (t) => {
       const { tb, views, drawer, guesser } = await game(t);
       const page = await at(t, tb, drawer);
